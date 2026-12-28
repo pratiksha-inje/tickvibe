@@ -1,0 +1,27 @@
+bin/
+obj/
+*.db*
+
+# Local build output, credentials and runtime data
+**/bin/
+**/obj/
+**/dist/
+**/node_modules/
+**/.angular/
+.vs/
+.vscode/
+*.user
+*.suo
+*.log
+.env
+.env.*
+*.pfx
+*.pem
+*.key
+*.db*
+*.sqlite*
+*.mdf
+*.ldf
+**/appsettings.*.json
+**/secrets.json
+**/uploads/

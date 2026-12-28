@@ -1,0 +1,35 @@
+@page
+@model TeamModel
+@{var admin=User.IsInRole("Administrator");}
+<div class="board"><section>
+<h1>Team & customers</h1>
+@if(admin){
+<details><summary>Create an account</summary>
+<form method="post" asp-page-handler="Create"><label>Email<input required name="email" type="email"></label>
+<label>Initial password<input required minlength="12" name="password" type="password" autocomplete="new-password"></label>
+<button>Create customer</button></form></details>}
+@foreach(var u in Model.Accounts){
+var d=Model.Details.GetValueOrDefault(u.Id);
+string role=Model.Roles[u.Id];
+<article><strong>@(d?.FullName??u.Email)</strong><small>@u.Email · @(role==""?"Customer":role) · @d?.Department · @d?.Location</small>
+@if(admin&&!role.Contains("Administrator")){
+<details><summary>Update profile or role</summary>
+<form method="post" asp-page-handler="Person">
+<input type="hidden" name="id" value="@u.Id">
+<label>Name<input name="fullName" required value="@d?.FullName"></label>
+<label>Department<input name="department" value="@d?.Department"></label>
+<label>City / state / country<input name="location" value="@d?.Location"></label>
+<label>Access<select name="role"><option>Customer</option><option selected="@(role=="Agent")">Agent</option><option selected="@role.Contains("Leader")">Leader</option></select></label>
+<button>Save and end old sessions</button></form></details>}
+</article>}
+</section><section><h2>Categories & response targets</h2>
+@foreach(var c in Model.Topics.Append(new Topic{Name="",Kind="",Hours=24})){
+if(!admin && c.Id==0)continue;
+<form method="post" asp-page-handler="Topic">
+<input type="hidden" name="id" value="@c.Id">
+<label>Category<input name="name" value="@c.Name" required maxlength="60"></label>
+<label>Type<input name="kind" value="@c.Kind" required maxlength="60"></label>
+<label>Target in hours<input type="number" min="1" max="8760" name="hours" value="@c.Hours"></label>
+@if(admin){<button>@(c.Id==0?"Add category":"Save changes")</button>}<hr></form>}
+</section></div>
+<script src="/locations.js"></script>

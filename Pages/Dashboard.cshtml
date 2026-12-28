@@ -1,0 +1,41 @@
+@page
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.EntityFrameworkCore
+@using System.Security.Claims
+@attribute [Authorize]
+@inject ApplicationDbContext Db
+@{
+    var uid = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+    bool agent=User.IsInRole("Agent"), lead=User.IsInRole("Leader")||User.IsInRole("Administrator");
+    var role=User.IsInRole("Administrator")?"Administrator":lead?"Team leader":agent?"Agent":"Customer";
+    var query=Db.Tickets.AsNoTracking();
+    if(!lead) query=agent ? query.Where(t=>t.AgentId==uid || t.OwnerId==uid) : query.Where(t=>t.OwnerId==uid);
+    var rows=await (from t in query join p in Db.Set<TicketPlan>() on t.Id equals p.Id
+        orderby p.Due select new { t.Subject,t.Id,t.Stage,t.Priority,t.Category,t.Rating,t.AgentId,p.Due }).ToListAsync();
+    var active=rows.Where(t=>t.Stage is not (Stage.Resolved or Stage.Closed or Stage.Rejected)).ToList();
+    var now=DateTime.UtcNow;
+}
+<style>
+@@media print{header,.actions{display:none!important}main{margin:0;padding:0}.board{display:block}article{break-inside:avoid}}
+</style>
+<h1>@role dashboard</h1>
+<p>@rows.Count tickets · @active.Count active · @active.Count(x=>x.Due < now) overdue · @rows.Count(x=>x.Stage==Stage.Closed) closed</p>
+<p class="actions"><button onclick="window.print()">Print or save PDF</button> <a href="/Inbox">View calendar</a></p>
+<div class="board"><section><h2>Ticket status</h2>
+@foreach(var group in rows.GroupBy(x=>x.Stage)){
+<p>@group.Key · @group.Count()<br><progress max="@rows.Count" value="@group.Count()" style="width:100%"></progress></p>}
+@if(lead){
+<h2>Team workload</h2>
+var names=await Db.Users.ToDictionaryAsync(u=>u.Id,u=>u.Email);
+foreach(var group in active.GroupBy(t=>t.AgentId)){
+<p>@(group.Key==null?"Awaiting assignment":names.GetValueOrDefault(group.Key)) · @group.Count()</p>}
+}
+<h2>Feedback</h2>
+@foreach(var t in rows.Where(x=>x.Rating!=null).OrderByDescending(x=>x.Id).Take(10)){
+<a class="item" href="/?id=@t.Id">#@t.Id @t.Subject · @t.Rating / 5</a>}
+</section><section><h2>Upcoming deadlines</h2>
+@if(active.Count==0){<p>No active tickets.</p>}
+@foreach(var t in active){
+<a class="item" href="/?id=@t.Id"><strong>#@t.Id @t.Subject</strong><small>@t.Priority · @t.Stage · @t.Category</small>
+<span style="color:@(t.Due<now?"#a32020":"#086962")">@(t.Due<now?"Overdue":"Due") @t.Due.ToString("dd MMM yyyy HH:mm") UTC</span></a>}
+</section></div>

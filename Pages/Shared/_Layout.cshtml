@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TickVibe · Support</title>
+<link href="/lib/bootstrap/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+body{background:#edf2f6;color:#14334a}header{background:#102d42;padding:16px 5%;display:flex;justify-content:space-between;align-items:center}
+header a,header button{color:#fff!important}header ul{display:flex;gap:16px;flex-direction:row!important;align-items:center;list-style:none;margin:0}
+main{margin:32px auto;padding:0 5%;max-width:1400px}.board{display:grid;grid-template-columns: minmax(270px,2fr) 3fr;gap:24px}
+section{background:white;border-radius:16px;padding:24px;min-width:0;overflow-wrap:anywhere}
+h1,h2{font-weight:700;font-size:1.65rem}input,textarea,select{width:100%;padding:11px;border:1px solid #b7c6cd;border-radius:9px;margin:6px 0 14px}
+button,.action{border:none;border-radius:8px;background:#086962;color:white;padding:10px 16px;text-decoration:none}
+.item{border-top:1px solid #dde7ed;display:block;padding:14px 3px;text-decoration:none;color:#14334a}
+.item:hover{background:#eafaf7}small{display:block;color:#496679}article{margin:15px 0;border-left:3px solid #069687;padding:8px 14px;background:#f1faf8}label{display:block}
+@@media(max-width:760px){.board{grid-template-columns:1fr}header{flex-wrap:wrap}header ul{flex-wrap:wrap}}
+</style></head><body><header><a class="fs-4 fw-bold text-decoration-none" href="/">TickVibe</a>@if(User.Identity?.IsAuthenticated==true){<a href="/Identity/Account/Manage/TwoFactorAuthentication">2FA</a><a href="/Dashboard">Dashboard</a><a href="/Inbox">Inbox & calendar</a><a href="/Help">Help articles</a>}
+@if(User.IsInRole("Agent")){<a href="/Report">Reports</a>}
+@if(User.IsInRole("Administrator")||User.IsInRole("Leader")){<a href="/Team">Team</a>}@if(User.Identity?.IsAuthenticated!=true){<a href="/Recovery">Reset with email code</a>}<partial name="_LoginPartial"/></header>
+<main>@RenderBody()</main><script src="/lib/jquery/dist/jquery.min.js"></script>@await RenderSectionAsync("Scripts", required:false)</body></html>

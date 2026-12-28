@@ -1,0 +1,66 @@
+@page
+@model IndexModel
+@using TickVibe.Data
+<div class="board">
+<section>
+<div class="d-flex justify-content-between align-items-center">
+<h1>@(Model.Agent?"Support queue":"My tickets")</h1><a class="action" href="/">New ticket</a></div>
+<form method="get"><input name="search" value="@Model.Search" maxlength="100" placeholder="Find by subject · press Enter" aria-label="Search by subject"></form>
+@if(Model.Items.Count==0){<p>No tickets found.</p>}
+@foreach(var item in Model.Items){
+<a class="item" asp-page="/Index" asp-route-id="@item.Id"><small>#@item.Id · @item.Stage · @item.Priority</small><strong>@item.Subject</strong><small>@item.Category · @item.Created.ToString("dd MMM yyyy")</small></a>
+}
+<small>Latest 100 matches · Account ID @Model.Account</small>
+</section>
+<section>
+@if(Model.Selected is not Ticket t){
+<h2>How can we help?</h2>
+<p>Include the steps that led to the issue. Leave out passwords and payment details.</p>
+<form method="post" asp-page-handler="Create">
+<label>Subject<input name="subject" required maxlength="250"></label>
+<label>Category & type<select name="topicId"><option value="">Custom category</option>@foreach(var topic in Model.Topics){<option value="@topic.Id">@topic.Name · @topic.Kind</option>}</select></label><label>Custom category<input name="category" maxlength="60" placeholder="Billing, account or technical"></label>
+<label>Priority<select name="priority" ><option>Normal</option><option>High</option><option>Urgent</option><option>Low</option></select></label>
+<label>Description<textarea name="description" rows="6" maxlength="4000" required></textarea></label>
+<button>Create ticket</button></form>
+}else{
+<small>#@t.Id · @t.Stage · @t.Priority · @t.Category</small>
+<h2>@t.Subject</h2><a href="/Work?id=@t.Id">Details · documents · assignment</a><p style="white-space:pre-wrap">@t.Description</p>
+@foreach(var note in t.History.OrderBy(n=>n.Id)){
+<article><small>@note.Author · @note.Sent.ToString("dd MMM HH:mm") UTC</small>@note.Body</article>}
+@if(t.Stage==Stage.Closed){<strong>Closed @(t.Rating.HasValue?$"· {t.Rating} / 5":"")</strong>}
+else{
+<form method="post" asp-page-handler="Update">
+<input type="hidden" name="id" value="@t.Id"><input type="hidden" name="version" value="@t.Version">
+<small id="updates" role="status">Checking for new replies every 8 seconds</small>
+<script>
+setInterval(async () => {
+    if (document.hidden) return;
+    try {
+        const response = await fetch("/?handler=Version&id=@t.Id", {cache:"no-store"});
+        if (!response.ok || response.redirected) return;
+        if ((await response.json()).version === "@t.Version") return;
+        if (document.querySelector("textarea[name=message]").value || document.activeElement.closest("form")) {
+            document.getElementById("updates").textContent = "Ticket changed. Copy your draft and reload before sending.";
+            return;
+        }
+        location.reload();
+    } catch { document.getElementById("updates").textContent = "Connection interrupted. Retrying…"; }
+}, 8000);
+</script>
+<label>Message<textarea name="message" maxlength="2000"></textarea></label>
+<button name="command" value="Reply">Send reply</button>
+@if(Model.Agent && t.Stage==Stage.Open){<button name="command" value="Claim">Claim ticket</button>}
+@if(Model.Agent && t.AgentId==Model.Account){
+if(t.Stage==Stage.Assigned){<button name="command" value="Start">Start work</button>}
+if(t.Stage==Stage.InProgress){<button name="command" value="Resolve">Resolve</button>}}
+@if(t.OwnerId==Model.Account && t.Stage==Stage.Rejected){<button name="command" value="Reopen">Reopen</button>}
+@if(t.OwnerId==Model.Account && t.Stage==Stage.Resolved){
+<label>Rating<select name="rating">@for(int i=5;i>0;i--){<option>@i</option>}</select></label>
+<label>Staff rating<select name="staffRating">@for(int i=5;i>0;i--){<option>@i</option>}</select></label>
+<label>Satisfaction<select name="satisfaction">@for(int i=5;i>0;i--){<option>@i</option>}</select></label>
+<small>Your message above will be included with feedback.</small>
+<button name="command" value="Close">Rate and close</button>
+<button name="command" value="Reopen">Reopen</button>}
+</form>}
+}
+</section></div>

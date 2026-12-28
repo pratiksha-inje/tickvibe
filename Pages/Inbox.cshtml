@@ -1,0 +1,22 @@
+@page
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.EntityFrameworkCore
+@using System.Security.Claims
+@attribute [Authorize]
+@inject ApplicationDbContext Db
+@{
+var uid=User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+var staff=User.IsInRole("Agent");
+var rows=await (from t in Db.Tickets join plan in Db.Set<TicketPlan>() on t.Id equals plan.Id
+ where staff || t.OwnerId==uid orderby plan.Due select new {t.Id,t.Subject,t.Stage,t.Version,t.AgentId,plan.Due}).ToListAsync();
+var seen=await Db.Set<ReadMarker>().Where(m=>m.Id.StartsWith(uid+":")).ToDictionaryAsync(x=>x.Id,x=>x.Version);
+var day=DateOnly.TryParse(Request.Query["day"],out var d)?d:(DateOnly?)null;
+}
+<div class="board"><section><h1>Notifications</h1>
+@foreach(var row in rows.Where(r=>seen.GetValueOrDefault(uid+":"+r.Id)!=r.Version)){
+<a class="item" href="/?id=@row.Id">#@row.Id · @row.Subject<small>@row.Stage · New activity</small></a>}
+</section><section><h2>Calendar · UTC</h2>
+<form method="get"><input type="date" name="day" value="@day?.ToString("yyyy-MM-dd")"><button>Filter by due date</button> <a href="/Inbox">All dates</a></form>
+@foreach(var row in rows.Where(r=>day==null||DateOnly.FromDateTime(r.Due)==day)){
+<a class="item" href="/?id=@row.Id">@row.Due.ToString("dd MMM HH:mm") · @row.Subject<small>@row.Stage @(row.AgentId==uid?" · Assigned to me":"")</small></a>}
+</section></div>

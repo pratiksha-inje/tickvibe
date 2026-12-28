@@ -1,0 +1,20 @@
+@page
+@model HelpModel
+<section>
+<h1>Help articles</h1>
+<form method="get"><input name="query" placeholder="Search titles and answers" aria-label="Search"><button>Search</button></form>
+@if(User.IsInRole("Agent")){
+<details class="mt-3"><summary>Publish an answer</summary><form method="post">
+<label>Title<input name="title" required maxlength="150"></label>
+<label>Answer<textarea name="body" required maxlength="5000"></textarea></label>
+<p>All customers can read this. Do not include ticket details.</p><button>Publish</button></form></details>}
+@if(Model.Articles.Count==0){<p class="mt-4">No articles here yet. Open a ticket for help.</p>}
+@foreach(var article in Model.Articles){<article><h2>@article.Title</h2><div style="white-space:pre-wrap">@article.Body</div>
+@if(User.IsInRole("Agent")){
+<details><summary>Edit answer</summary><form method="post">
+<input type="hidden" name="id" value="@article.Id">
+<label>Title<input name="title" required maxlength="150" value="@article.Title"></label>
+<label>Answer<textarea name="body" required maxlength="5000">@article.Body</textarea></label>
+<button>Save article</button></form></details>}
+</article>}
+</section>

@@ -1,0 +1,31 @@
+@page
+@model WorkModel
+@{var t=Model.Item;}
+<section>
+<a href="/?id=@t.Id">Back to ticket #@t.Id</a><h1>@t.Subject</h1>
+<p>@t.Category · @Model.Plan.Kind · @t.Stage · Due @Model.Plan.Due UTC</p>
+@foreach(var f in Model.Files){<a class="item" asp-page-handler="Download" asp-route-id="@f.Key">Download @f.Value</a>}
+@if(t.Stage!=Stage.Closed){
+<form method="post" enctype="multipart/form-data">
+<input name="id" type="hidden" value="@t.Id"><input name="version" type="hidden" value="@t.Version">
+<label>PDF or image · up to 2 MB<input type="file" name="upload" accept=".png,.jpg,.jpeg,.pdf"></label>
+<button name="command" value="Attach">Attach</button>
+@if(Model.Lead || t.AgentId==Model.Account || (t.OwnerId==Model.Account && t.Stage==Stage.Open)){
+<hr><label>Subject<input name="subject" maxlength="250" value="@t.Subject"></label>
+<label>Details<textarea name="description" rows="4">@t.Description</textarea></label>
+<label>Priority<select name="priority">@foreach(var p in Enum.GetValues<Priority>()){<option selected="@(p==t.Priority)">@p</option>}</select></label>
+<button name="command" value="Edit">Save edits</button>}
+@if(Model.Lead || t.AgentId==Model.Account){
+<hr><label>Reason visible to the customer<input name="reason" maxlength="500"></label>
+<button name="command" value="Hold">Hold</button>
+@if(t.Stage==Stage.OnHold){<button name="command" value="Resume">Resume</button>}
+<button name="command" value="Escalate">Send to team lead</button>}
+@if(Model.Lead){
+<button name="command" value="Reject">Reject</button>
+<button name="command" value="Close">Close</button>
+<label>Extend deadline (hours)<input name="hours" type="number" value="24"></label>
+<button name="command" value="Extend">Extend</button>
+<label>Assign to<select name="agent">@foreach(var a in Model.Agents){<option value="@a.Id" selected="@(t.AgentId==a.Id)">@a.Email</option>}</select></label>
+<button name="command" value="Assign">Assign / transfer</button>}
+</form>}
+</section>

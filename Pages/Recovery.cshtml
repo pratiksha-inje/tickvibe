@@ -1,0 +1,18 @@
+@page
+@model TickVibe.Pages.RecoveryModel
+<section>
+<h1>Reset your password</h1>
+<p>Use a confirmed email address. This requires a configured mail server.</p>
+<div asp-validation-summary="All"></div>
+@if(!Model.Verify){
+<form method="post"><label>Email<input type="email" name="email" required></label>
+<button>Request code</button></form>
+}else{
+<p>If the account is eligible, check your inbox for a temporary code.</p>
+<form method="post" asp-page-handler="Change">
+<label>Email<input type="email" name="email" value="@Model.Address" required></label>
+<label>Email code<input name="code" inputmode="numeric" autocomplete="one-time-code" required maxlength="6"></label>
+<label>New password<input type="password" autocomplete="new-password" name="password" minlength="12" required></label>
+<button>Change password</button></form>
+}
+</section>

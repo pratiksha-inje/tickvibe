@@ -1,0 +1,29 @@
+@page
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Roles="Agent")]
+@inject ApplicationDbContext Db
+@{
+    var summary = await Db.Tickets.AsNoTracking().GroupBy(x=>x.Stage)
+        .Select(g=>new {Stage=g.Key,Count=g.Count()}).ToListAsync();
+    var ratings = await Db.Tickets.AverageAsync(x=>(double?)x.Rating);
+    var due = DateTime.UtcNow.AddHours(-24);
+    var pending = await Db.Tickets.AsNoTracking().Where(t=>t.Created<due && t.Stage!=Stage.Resolved && t.Stage!=Stage.Closed).OrderBy(t=>t.Created).Take(50).ToListAsync();
+}
+<div class="board"><section><h1>Support report</h1>
+<p>All tickets · @summary.Sum(x=>x.Count)</p>
+@foreach(var stage in Enum.GetValues<Stage>()){
+var count=summary.FirstOrDefault(x=>x.Stage==stage)?.Count??0;
+<p>@stage · @count<br><progress style="width:100%" value="@count" max="@Math.Max(1,summary.Sum(x=>x.Count))"></progress></p>}
+<p>Average rating · @(ratings?.ToString("0.0")??"No ratings")</p>
+<h2>By category</h2>
+@foreach(var group in await Db.Tickets.AsNoTracking().GroupBy(x=>x.Category).Select(g=>new {Name=g.Key,Total=g.Count(),Closed=g.Count(x=>x.Stage==Stage.Closed)}).OrderByDescending(x=>x.Total).ToListAsync()){
+<p>@group.Name · @group.Closed closed out of @group.Total<br><progress style="width:100%" value="@group.Closed" max="@group.Total"></progress></p>}
+<h2>Recent feedback</h2>
+@foreach(var row in await Db.Tickets.AsNoTracking().Where(x=>x.Rating!=null).OrderByDescending(x=>x.Id).Take(20).ToListAsync()){
+<a class="item" href="/?id=@row.Id">#@row.Id · @row.Subject · @row.Rating / 5</a>}
+<a class="action" href="/Export">Export CSV</a> <button onclick="window.print()">Print report</button>
+</section><section><h2>Waiting over 24 hours</h2><small>Oldest 50 unresolved tickets</small>
+@foreach(var item in pending){
+<a class="item" asp-page="/Index" asp-route-id="@item.Id">#@item.Id · @item.Subject<small>@item.Priority · @item.Created UTC</small></a>}
+</section></div>
